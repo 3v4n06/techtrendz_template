@@ -15,22 +15,33 @@ if (isset($_POST['loginUser'])) {
     //@todo appeler une méthode verifyUserLoginPassword qui retourne false ou retourne un tableau avec l'utisateur
     $user = verifyUserLoginPassword($pdo, $_POST['email'], $_POST['password']);
 
-    /* @todo si on récupère un utilisateur, alors on stocke l'utilisateur dans la session
-        et on redirige l'utilisateur soit vers l'admin (si role admin) soit vers l'accueil
-        sinon on affiche une erreur "Email ou mot de passe incorrect"
-    */
+    if ($user) {
+        $_SESSION['user'] = [
+            'id' => $user['id'],
+            'email' => $user['email'],
+            'first_name' => $user['first_name'],
+            'role' => $user['role'],
+        ];
 
-  }
-
+         if ($user['role'] === 'admin') {
+            header('Location: admin/index.php');
+        } else {
+            header('Location: index.php');
+        }
+        exit; // on arrête le script juste après une redirection
+    } else {
+        $errors[] = "Email ou mot de passe incorrect";
+    }
+}
 ?>
+
     <h1>Login</h1>
 
-    <?php // @todo afficher les erreurs avec la structure suivante :
-        /*
-        <div class="alert alert-danger" role="alert">
-            Utilisatuer ou mot de passe incorrect
+    <?php foreach ($errors as $error) { ?>
+        <div class="alert alert-danger">
+            <?= $error ?>
         </div>
-        */
+    <?php }
     ?>
 
     <form method="POST">

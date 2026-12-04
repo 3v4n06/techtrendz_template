@@ -10,64 +10,71 @@ function getArticleById(PDO $pdo, int $id):array|bool
 
 function getArticles(PDO $pdo, ?int $limit = null, ?int $page = null):array|bool
 {
+    $sql = "SELECT * FROM articles ORDER BY id DESC";
 
-    /*
-        @todo faire la requête de récupération des articles
-        La requête sera différente selon les paramètres passés, commencer déjà juste avec la base en ignrorant les autre params
-    */
+    if ($limit) {
+        $sql .= " LIMIT :limit";
+    }
 
-    //$query->execute();
-    //$result = $query->fetchAll(PDO::FETCH_ASSOC);
-    //return $result;
+    if ($limit && $page) {
+        $sql .= " OFFSET :offset";
+    }
+
+    $query = $pdo->prepare($sql);
+
+    if ($limit) {
+        $query->bindValue(':limit', $limit, PDO::PARAM_INT);
+    }
+
+    if ($limit && $page) {
+        $offset = ($page - 1) * $limit;
+        $query->bindValue(':offset', $offset, PDO::PARAM_INT);
+    }
+
+    $query->execute();
+    $result = $query->fetchAll(PDO::FETCH_ASSOC);
+    return $result;
 }
 
 function getTotalArticles(PDO $pdo):int|bool
 {
-    /*
-        @todo récupérer le nombre total d'article (avec COUNT)
-    */
+    $query = $pdo->prepare("SELECT COUNT(*) AS total FROM articles"); 
+    $query->execute(); 
 
-    //$result = $query->fetch(PDO::FETCH_ASSOC);
-    //return $result['total'];
+    $result = $query->fetch(PDO::FETCH_ASSOC);
+    return $result['total'];
 }
 
 function saveArticle(PDO $pdo, string $title, string $content, ?string $image, int $category_id, ?int $id = null):bool 
 {
     if ($id === null) {
-        /*
-            @todo si id est null, alors on fait une requête d'insection
-        */
-        //$query = ...
-    } else {
-        /*
-            @todo sinon, on fait un update
-        */
+        $query = $pdo->prepare("INSERT INTO articles (title, content, image, category_id)
+                                VALUES (:title, :content, :image, :category_id)");
+    } else {        
+        $query = $pdo->prepare("UPDATE articles
+                                SET title = :title, content = :content, image = :image, category_id = :category_id
+                                WHERE id = :id");
         
-        //$query = ...
-        
-        //$query->bindValue(':id', $id, $pdo::PARAM_INT);
+        $query->bindValue(':id', $id, $pdo::PARAM_INT);
     }
 
-    // @todo on bind toutes les valeurs communes
-   
+    $query->bindValue(':title', $title, PDO::PARAM_STR);
+    $query->bindValue(':content', $content, PDO::PARAM_STR);
+    $query->bindValue(':image', $image, PDO::PARAM_STR);
+    $query->bindValue(':category_id', $category_id, PDO::PARAM_INT);
 
-
-    //return $query->execute();  
+    return $query->execute();  
 }
 
 function deleteArticle(PDO $pdo, int $id):bool
 {
-    
-    /*
-        @todo Faire la requête de suppression
-    */
+    $query = $pdo->prepare("DELETE FROM articles WHERE id = :id");
+    $query->bindValue(':id', $id, PDO::PARAM_INT);
 
-    /*
     $query->execute();
     if ($query->rowCount() > 0) {
         return true;
     } else {
         return false;
     }
-    */
 }
